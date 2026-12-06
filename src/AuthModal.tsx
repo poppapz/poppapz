@@ -1,8 +1,15 @@
 import { useState, type CSSProperties } from 'react';
-import { AlertTriangle, ArrowRight, BadgeCheck, Check, LockKeyhole, Mail, ShieldCheck, X } from 'lucide-react';
-import { BrandMark } from './App';
+import { AlertTriangle, ArrowRight, BadgeCheck, Check, LockKeyhole, ShieldCheck, X } from 'lucide-react';
 import { L, type Lang, type Loc } from './i18n';
 import { GRADE_LEVELS, checkRegistrationDuplicates, createAccount, loginSingleSession, type GradeLevel } from './auth';
+
+function BrandMark({ size }: { size?: number }) {
+  return (
+    <span className="brand-mark brand-mark--img" style={size ? { width: size, height: size } : undefined}>
+      <img src="/images/arthur-logo.png" alt="Arthur TUTOR logo" />
+    </span>
+  );
+}
 
 interface AuthModalProps {
   mode: 'login' | 'signup';
@@ -261,5 +268,3 @@ export function AuthModal({ mode, lang, onClose, onSwitch, onSuccess }: AuthModa
     </div>
   );
 }
-
-export const AuthIcons = { Mail };

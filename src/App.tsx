@@ -42,6 +42,7 @@ import {
 import { BagDrawer, CourseCatalog, CourseDetailModal, QuickPreview, RocketFly, SearchModal, type BagItem } from './CatalogBag';
 import { catalogCourses, type CatalogCourse } from './courseData';
 import { L, type Lang, type Loc } from './i18n';
+import { AuthModal } from './AuthModal';
 
 const LINE_OA_URL = 'https://line.me/ti/p/~@bakaarthur';
 
@@ -511,7 +512,7 @@ function App() {
 
       {selectedProduct && <ProductModal product={selectedProduct} lang={lang} onClose={() => setSelectedProduct(null)} onPreview={() => { setSelectedProduct(null); setShowClassroom(true); }} onUnlock={() => { setSelectedProduct(null); setShowPayment(true); }} />}
       {showPayment && <PaymentModal lang={lang} onClose={() => setShowPayment(false)} onConfirm={() => { setShowPayment(false); setShowClassroom(true); }} />}
-      {showAuth && <AuthModal mode={authMode} lang={lang} onClose={() => setShowAuth(false)} onSwitch={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} />}
+      {showAuth && <AuthModal mode={authMode} lang={lang} onClose={() => setShowAuth(false)} onSwitch={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')} onSuccess={() => { setShowAuth(false); setShowClassroom(true); }} />}
       {showClassroom && <ClassroomModal mastery={mastery} lang={lang} onMasteryChange={setMastery} onClose={() => setShowClassroom(false)} />}
       {quickPreview && !detailCourse && <QuickPreview
         course={quickPreview}
@@ -559,60 +560,6 @@ function ProductModal({ product, lang, onClose, onPreview, onUnlock }: { product
 
 function PaymentModal({ lang, onClose, onConfirm }: { lang: Lang; onClose: () => void; onConfirm: () => void }) {
   return <div className="modal-backdrop" onClick={onClose}><div className="payment-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={onClose} aria-label="ปิด"><X size={19} /></button><div className="payment-icon"><QrCode size={28} /></div><span className="section-kicker">SECURE CHECKOUT</span><h2>{L({ th: 'สแกนเพื่อเริ่มเรียน', en: 'Scan to Start Learning' }, lang)}</h2><p>{L({ th: 'สแกน QR PromptPay จำลอง แล้วคลิกยืนยันเพื่อปลดล็อกคลังเรียนทันที', en: 'Scan the demo PromptPay QR, then confirm to unlock your library instantly.' }, lang)}</p><div className="fake-qr"><QrCode size={128} strokeWidth={1.5} /><span>ARTHUR TUTOR</span></div><div className="payment-total"><span>{L({ th: 'ยอดชำระจำลอง', en: 'Demo total' }, lang)}</span><strong>฿199.00</strong></div><button className="primary-button full-button" onClick={onConfirm}>{L({ th: 'ยืนยันการชำระเงิน', en: 'Confirm Payment' }, lang)} <Check size={17} /></button><small className="secure-note"><LockKeyhole size={13} /> {L({ th: 'ปลอดภัยด้วยระบบชำระเงินเข้ารหัส', en: 'Secured with encrypted payment' }, lang)}</small></div></div>;
-}
-
-function CodeInputs() {
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
-  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
-
-  const focusAt = (index: number) => inputsRef.current[Math.max(0, Math.min(5, index))]?.focus();
-
-  const handleChange = (index: number, value: string) => {
-    const clean = value.replace(/\D/g, '');
-    if (!clean) return;
-    if (clean.length > 1) {
-      const spread = Array(6).fill('');
-      clean.split('').slice(0, 6 - index).forEach((char, offset) => { spread[index + offset] = char; });
-      setDigits(spread);
-      focusAt(index + clean.length);
-      return;
-    }
-    setDigits((current) => current.map((digit, position) => (position === index ? clean : digit)));
-    if (index < 5) focusAt(index + 1);
-  };
-
-  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace' || event.key === 'Delete') {
-      event.preventDefault();
-      setDigits((current) => {
-        if (!current[index] && index > 0) focusAt(index - 1);
-        return current.map((digit, position) => (position === index ? '' : digit));
-      });
-      if (digits[index] && index > 0) focusAt(index - 1);
-    } else if (event.key === 'ArrowLeft' && index > 0) {
-      event.preventDefault();
-      focusAt(index - 1);
-    } else if (event.key === 'ArrowRight' && index < 5) {
-      event.preventDefault();
-      focusAt(index + 1);
-    }
-  };
-
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    const clean = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    if (!clean) return;
-    setDigits(Array(6).fill('').map((_, position) => clean[position] ?? ''));
-    focusAt(clean.length);
-  };
-
-  return <div className="code-inputs">{digits.map((digit, index) => <input key={index} ref={(element) => { inputsRef.current[index] = element; }} value={digit} inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label={`รหัสยืนยันหลักที่ ${index + 1}`} onChange={(event) => handleChange(index, event.target.value)} onKeyDown={(event) => handleKeyDown(index, event)} onPaste={handlePaste} onFocus={(event) => event.target.select()} />)}</div>;
-}
-
-function AuthModal({ mode, lang, onClose, onSwitch }: { mode: 'login' | 'signup'; lang: Lang; onClose: () => void; onSwitch: () => void }) {
-  const [step, setStep] = useState<'form' | 'code'>('form');
-  const [email, setEmail] = useState('');
-  return <div className="modal-backdrop" onClick={onClose}><div className="auth-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={onClose} aria-label="ปิด"><X size={19} /></button><div className="auth-side"><BrandMark size={46} /><span className="section-kicker">ARTHUR TUTOR</span><h3>{step === 'code' ? L({ th: 'เกือบเสร็จแล้ว', en: 'Almost there' }, lang) : L({ th: 'ทุกความฝัน\nเริ่มจากก้าวแรก', en: 'Every dream\nbegins with step one' }, lang)}</h3><p>{step === 'code' ? L({ th: 'ยืนยันตัวตนเพื่อเข้าสู่จักรวาลการเรียนรู้ของคุณ', en: 'Verify yourself to enter your learning universe' }, lang) : L({ th: 'เข้ามาเรียนรู้ ทดลอง และเติบโตไปพร้อมกัน', en: 'Come learn, experiment and grow together' }, lang)}</p><div className="auth-stars">✦ &nbsp; ✦ &nbsp; ✦</div></div><div className="auth-form">{step === 'form' ? <><span className="section-kicker">{mode === 'login' ? 'WELCOME BACK' : 'JOIN THE CLUB'}</span><h2>{mode === 'login' ? L({ th: 'กลับมาเรียนต่อกัน', en: 'Welcome back' }, lang) : L({ th: 'สร้างบัญชีของคุณ', en: 'Create your account' }, lang)}</h2><p>{mode === 'login' ? L({ th: 'เข้าสู่ระบบเพื่อไปต่อในเส้นทางของคุณ', en: 'Log in to continue on your path' }, lang) : L({ th: 'เริ่มต้นเส้นทางสู่คะแนนที่คุณภูมิใจ', en: 'Start your path to scores you are proud of' }, lang)}</p><label>{L({ th: 'อีเมลของคุณ', en: 'Your email' }, lang)}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@email.com" /></label>{mode === 'login' && <label>{L({ th: 'รหัสผ่าน', en: 'Password' }, lang)}<input type="password" placeholder="••••••••" /></label>}<button className="primary-button full-button" onClick={() => setStep('code')}>{mode === 'login' ? L({ th: 'เข้าสู่ระบบ', en: 'Log in' }, lang) : L({ th: 'ส่งรหัสยืนยันไปที่อีเมล', en: 'Email me a code' }, lang)} <ArrowRight size={17} /></button><div className="auth-divider"><span>{L({ th: 'หรือ', en: 'or' }, lang)}</span></div><button className="social-login"><Mail size={17} /> {L({ th: 'ดำเนินการต่อด้วยอีเมล', en: 'Continue with email' }, lang)}</button><p className="switch-auth">{mode === 'login' ? L({ th: 'ยังไม่มีบัญชี?', en: "Don't have an account?" }, lang) : L({ th: 'มีบัญชีอยู่แล้ว?', en: 'Already have an account?' }, lang)} <button onClick={onSwitch}>{mode === 'login' ? L({ th: 'สมัครสมาชิก', en: 'Sign up' }, lang) : L({ th: 'เข้าสู่ระบบ', en: 'Log in' }, lang)}</button></p></> : <><div className="code-icon"><Mail size={21} /></div><span className="section-kicker">VERIFY YOUR EMAIL</span><h2>{L({ th: 'เช็กอินบ็อกซ์ของคุณ', en: 'Check your inbox' }, lang)}</h2><p>{L({ th: 'เราได้ส่งรหัส 6 หลักไปที่', en: 'We sent a 6-digit code to' }, lang)}<br /><strong>{email || 'you@email.com'}</strong></p><CodeInputs /><button className="primary-button full-button" onClick={onClose}>{L({ th: 'ยืนยันและเริ่มเรียน', en: 'Verify & Start Learning' }, lang)} <Check size={17} /></button><p className="device-note"><LockKeyhole size={14} /> {L({ th: '1 บัญชี ต่อ 1 อุปกรณ์เท่านั้น', en: '1 account per device only' }, lang)}</p><button className="resend-code">{L({ th: 'ส่งรหัสอีกครั้ง', en: 'Resend code' }, lang)}</button></>}</div></div></div>;
 }
 
 function ClassroomModal({ mastery, lang, onMasteryChange, onClose }: { mastery: number; lang: Lang; onMasteryChange: (value: number) => void; onClose: () => void }) {

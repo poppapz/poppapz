@@ -2,25 +2,33 @@
 
 ## Product intent & audience
 
-- Single-page app (Vite + React + TypeScript) served from `index.html`; includes social-preview metadata (og image, mascots, logo), suggesting a consumer-facing branded site.
-- Audience: general web users; no product-specific details confirmed yet.
+- Arthur TUTOR: เว็บไซต์ติวเตอร์/ห้องเรียนออนไลน์ (Vite + React + TypeScript) สำหรับนักเรียน ป.4–ม.6 และผู้ปกครอง
+- มีระบบลงทะเบียน/เข้าสู่ระบบจริง: สมัครแบบกรอกครบในหน้าเดียว (ไม่ใช้ OTP อีเมล) เมื่อสำเร็จผู้เรียนเข้าห้องเรียนทันที (ยืนยันอีเมลปิดตามค่าเริ่มต้น)
+- กติกาสิทธิ์: 1 ผู้เรียน = 1 บัญชี (จำกัดสิทธิ์ต่อบุคคล)
 
 ## Brand personality & voice
 
-- Has brand assets: logo, mascot images, and a photo — implies a friendly, character-driven brand tone (not yet confirmed).
+- ธีมสีน้ำเงินเข้ม–เหลือง; โทนเป็นมิตร อ่านง่าย เหมาะทั้งเด็กและผู้ปกครอง
+- ภาษาใช้ภาษาไทยทั้ง UI, placeholder และข้อความแจ้งเตือน
 
 ## Visual design & UX direction
 
-- Images referenced from `/images/...` (served from `public/images/`): logo, mascots, photo.
+- ฟอร์มลงทะเบียนใหม่: หัวข้อ "ลงทะเบียนสมัครสมาชิก" ซ้าย, ลิงก์/ปุ่ม "เข้าสู่ระบบ" ขวา → บัญชี (อีเมลเต็มคอลัมน์, รหัสผ่าน+ยืนยันรหัสผ่าน 2 คอลัมน์) → ข้อมูลนักเรียน 2 คอลัมน์ (ชื่อ|นามสกุล, ชื่อเล่น|ระดับชั้น dropdown ป.4–ม.6, เบอร์นักเรียน|เบอร์ผู้ปกครอง) → โรงเรียนเต็มคอลัมน์ → ปุ่มเหลืองใหญ่เต็มความกว้าง "ลงทะเบียน"
+- การอ่านง่ายเป็นข้อบังคับดีไซน์: label text-base (16px) font-medium สว่างขึ้น, ช่องกรอกสูง h-12 (48px)
+- มีป้ายแจ้งกติกาเล็กใต้หัวข้อ: "สงวนสิทธิ์ 1 ผู้เรียน ต่อ 1 บัญชีเท่านั้น (ระบบตรวจสอบข้อมูลซ้ำและแสดง Watermark ผู้เรียนขณะรับชม)"
+- ข้อผิดพลาด validation แสดงเป็นกล่องแจ้งเตือนสีแดงชัดเจน
+- โครงสร้างโค้ด: entry `src/main.tsx`, สตริง/สไตล์ฟอร์มใน CSS, รูปจาก `/images/...` (public/images), มี brand mark ที่นิยามในไฟล์เพื่อเลี่ยง circular import
 
 ## Decisions, constraints & rationale
 
-- Adopted the standard Vite layout: app entry at `src/main.tsx` (referenced by `index.html`), code moved from project root into `src/`, static assets in `public/images/` — matches what the code already expected and fixes the broken build.
-- Redundant image copies in `src/` were removed in favor of `public/` copies.
-- Production build and TypeScript type check both pass with no errors.
-- Dev server runs automatically in this environment (no manual start needed).
+- ลบโมดัลยืนยัน OTP + AuthModal เก่าออก แล้วแทนด้วยฟอร์มลงทะเบียนหน้าเดียว — ผู้ใช้กำหนดให้สมัครจบในหน้าเดียวโดยไม่ต้องยืนยันอีเมลก่อน
+- Unique validation ระดับฐานข้อมูล: อีเมล, เบอร์ติดต่อนักเรียน (student_phone) และคู่ first_name+last_name (ไทย) ห้ามซ้ำ; ถ้าซ้ำแสดงข้อความแจ้งสีแดง "ข้อมูลผู้เรียน อีเมล หรือเบอร์โทรศัพท์นี้ถูกใช้ลงทะเบียนแล้ว (จำกัดสิทธิ์ 1 คน ต่อ 1 บัญชี) กรุณาเข้าสู่ระบบ" และไม่สร้างบัญชี
+- Single Session: 1 บัญชีล็อกอินได้ 1 อุปกรณ์ต่อครั้ง — ล็อกอินจากอุปกรณ์ใหม่แล้วยกเลิกเซสชันเดิมอัตโนมัติ พร้อมข้อความแจ้งกติกาในหน้าล็อกอิน
+- โครงสร้าง Vite มาตรฐาน (src/, public/images/) ถูกยอมรับแล้ว; build + type check ผ่านไม่มี error
+- Dev server รันอัตโนมัติใน environment นี้
 
 ## Open questions & assumptions
 
-- The app's actual purpose, features, and brand identity are unknown — only asset names imply tone.
-- Preview rendering has not been user-verified yet; if it looks wrong, entry/layout fixes may need revisiting.
+- Watermark ชื่อผู้เรียนขณะรับชม: ระบุในข้อความแจ้งกติกาแล้ว แต่ยังไม่ยืนยันว่า implement watermark จริงหรือไม่
+- ยังไม่ยืนยันกับผู้ใช้ว่าฟอร์ม/การล็อกอินใหม่ทำงานถูกต้องตามที่คาด
+- วิธีเก็บเซสชัน (เช่น token/session table) และรายละเอียด schema ยังไม่เคยทบทวน
